@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bill Reminder</title>
+<style>
+  :root { --bg:#f5f3ff; --card:#fff; --text:#1e1b39; --muted:#7a7794; --line:#ebe8f7;
+          --red:#e5484d; --amber:#f5a524; --green:#30a46c; color-scheme:light dark; }
+  @media (prefers-color-scheme:dark) { :root { --bg:#100f1a; --card:#1a1929; --text:#eeecfa; --muted:#9d9ab8; --line:#2b2940; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); }
+  .hero { background:linear-gradient(135deg,#5b3df5,#a855f7 55%,#ec4899); color:#fff; padding:36px 16px 90px; }
+  .wrap { max-width:1000px; margin:auto; }
+  .hero .total { font-size:3rem; font-weight:800; }
+  main { max-width:1032px; margin:-60px auto 30px; padding:0 16px; display:grid; gap:18px;
+         grid-template-columns:minmax(0,2fr) minmax(0,1fr); align-items:start; }
+  @media (max-width:720px) { main { grid-template-columns:minmax(0,1fr); } }
+  .card { background:var(--card); border-radius:20px; padding:20px; margin-bottom:18px;
+          box-shadow:0 10px 30px rgba(40,20,120,.10); }
+  h2 { font-size:1.05rem; margin:0 0 8px; }
+  small { color:var(--muted); }
+  .bill { display:flex; align-items:center; gap:12px; padding:14px 0; border-top:1px solid var(--line); }
+  .icon { width:44px; height:44px; flex:none; border-radius:14px; display:grid; place-items:center;
+          font-weight:700; color:#fff; background:var(--c); }
+  .info { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .amount { font-weight:700; }
+  button { border:0; border-radius:99px; padding:9px 16px; cursor:pointer; font:inherit;
+           color:#fff; background:linear-gradient(135deg,#5b3df5,#a855f7); }
+  input { width:100%; padding:11px; margin-top:10px; border-radius:12px; font:inherit;
+          border:1px solid var(--line); background:transparent; color:var(--text); }
+  .donut { width:150px; height:150px; border-radius:50%; margin:12px auto; display:grid; place-items:center; }
+  .donut span { width:104px; height:104px; border-radius:50%; background:var(--card); display:grid; place-items:center; font-weight:700; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }
+  .bar { height:8px; border-radius:9px; background:var(--line); margin:5px 0 12px; }
+  .bar div { height:100%; border-radius:9px; background:linear-gradient(90deg,#5b3df5,#ec4899); }
+</style>
+
+<div class="hero"><div class="wrap">
+  <div>Bill Reminder · total unpaid</div>
+  <div class="total">₹{{ '%.2f'|format(total) }}</div>
+  <div>{{ unpaid|length }} pending bill(s)</div>
+</div></div>
+
+{% set later = total - overdue - week %}
+{% set a = (overdue / total * 100) if total else 0 %}
+{% set b = a + ((week / total * 100) if total else 0) %}
+<main>
+<section>
+  <div class="card"><h2>Upcoming bills</h2>
+    {% for id, name, amount, due in unpaid %}
+    {% set d = days[id] %}
+    <div class="bill">
+      <div class="icon" style="--c:var({{ '--red' if d < 0 else '--amber' if d <= 7 else '--green' }})">{{ name[:1]|upper }}</div>
+      <div class="info"><b>{{ name }}</b><br><small>
+        {% if d < 0 %}{{ -d }} day(s) overdue{% elif d == 0 %}Due today{% else %}Due in {{ d }} day(s){% endif %} · {{ due }}</small></div>
+      <div class="amount">₹{{ '%.0f'|format(amount) if amount == amount|int else '%.2f'|format(amount) }}</div>
+      <form method="post" action="/pay/{{ id }}"><button>Paid</button></form>
+    </div>
+    {% else %}<p>All clear. Nothing pending.</p>{% endfor %}
+  </div>
+  <form class="card" method="post" action="/add"><h2>Add a bill</h2>
+    <input name="name" placeholder="Bill name" required>
+    <input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount (₹)" required>
+    <input name="due_date" type="date" required>
+    <p><button>Add bill</button></p></form>
+</section>
+
+<aside>
+  <div class="card"><h2>Where it stands</h2>
+    <div class="donut" style="background:{% if total %}conic-gradient(var(--red) 0 {{ a }}%, var(--amber) {{ a }}% {{ b }}%, var(--green) {{ b }}% 100%){% else %}var(--line){% endif %}">
+      <span>{{ unpaid|length }} due</span></div>
+    <div><i class="dot" style="background:var(--red)"></i>Overdue ₹{{ '%.2f'|format(overdue) }}</div>
+    <div><i class="dot" style="background:var(--amber)"></i>Next 7 days ₹{{ '%.2f'|format(week) }}</div>
+    <div><i class="dot" style="background:var(--green)"></i>Later ₹{{ '%.2f'|format(later) }}</div>
+  </div>
+  <div class="card"><h2>Paid per month</h2>
+    {% for month, amount in months %}
+    <div>{{ month }} <b style="float:right">₹{{ '%.2f'|format(amount) }}</b></div>
+    <div class="bar"><div style="width:{{ amount / top * 100 }}%"></div></div>
+    {% else %}<small>Mark a bill paid to see it here.</small>{% endfor %}
+  </div>
+</aside>
+</main>
