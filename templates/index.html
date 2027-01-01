@@ -54,7 +54,7 @@
       <div class="info"><b>{{ name }}</b><br><small>
         {% if d < 0 %}{{ -d }} day(s) overdue{% elif d == 0 %}Due today{% else %}Due in {{ d }} day(s){% endif %} · {{ due }}</small></div>
       <div class="amount">₹{{ '%.0f'|format(amount) if amount == amount|int else '%.2f'|format(amount) }}</div>
-      <form method="post" action="/pay/{{ id }}"><button>Paid</button></form>
+      <form method="post" action="/pay/{{ id }}"><button onclick="return confirm('Mark this bill as paid?')">Paid</button></form>
     </div>
     {% else %}<p>All clear. Nothing pending.</p>{% endfor %}
   </div>
