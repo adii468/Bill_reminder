@@ -48,6 +48,7 @@
 <main>
 <section>
   <div class="card"><h2>Upcoming bills</h2>
+    <input id="search" placeholder="Search bills">
     {% for id, name, amount, due in unpaid %}
     {% set d = days[id] %}
     <div class="bill">
@@ -82,3 +83,14 @@
   </div>
 </aside>
 </main>
+
+
+<script>
+  document.getElementById("search").addEventListener("input", function () {
+    const text = this.value.toLowerCase();
+    document.querySelectorAll(".bill").forEach(function (bill) {
+      const name = bill.querySelector(".info b").textContent.toLowerCase();
+      bill.style.display = name.includes(text) ? "" : "none";
+    });
+  });
+</script>
