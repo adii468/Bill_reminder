@@ -38,7 +38,7 @@
 <div class="hero"><div class="wrap">
   <div>Bill Reminder · total unpaid</div>
   <div class="total">₹{{ '%.2f'|format(total) }}</div>
-  <div>{{ unpaid|length }} pending bill(s)</div>
+  <div>{{ unpaid|length }} pending bill(s), {{ days.values()|select('lt', 0)|list|length }} overdue</div>
 </div></div>
 
 {% set later = total - overdue - week %}
